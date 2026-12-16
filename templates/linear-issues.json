@@ -1,0 +1,49 @@
+{
+  "manifestVersion": "0.1-reference",
+  "id": "linear-issues-reference",
+  "name": "Linear Issues (Read + Approval-Gated Create)",
+  "description": "Reference declarative template for querying Linear issues and creating new tasks only after explicit human confirmation.",
+  "security": {
+    "executionModel": "declarative_http_only",
+    "arbitraryCodeExecution": false,
+    "allowedHosts": ["api.linear.app"],
+    "followRedirects": false,
+    "blockPrivateNetworks": true,
+    "timeoutMs": 10000
+  },
+  "auth": {
+    "type": "header",
+    "headerName": "Authorization",
+    "vaultRef": "vault://linear/api_key",
+    "neverExposeToLlm": true
+  },
+  "baseUrl": "https://api.linear.app",
+  "tools": [
+    {
+      "name": "list_recent_issues",
+      "description": "Fetch the latest issues from the workspace (read-only).",
+      "method": "POST",
+      "path": "/graphql",
+      "classification": "read",
+      "approvalRequired": false,
+      "fixedGraphqlQuery": "query($first: Int!) { issues(first: $first) { nodes { identifier title state { name } url } } }",
+      "params": {
+        "first": { "in": "variables", "type": "integer", "minimum": 1, "maximum": 25, "default": 10 }
+      }
+    },
+    {
+      "name": "create_issue",
+      "description": "Create a Linear issue in a team after explicit human approval.",
+      "method": "POST",
+      "path": "/graphql",
+      "classification": "write",
+      "approvalRequired": true,
+      "fixedGraphqlMutation": "mutation($teamId: String!, $title: String!, $description: String) { issueCreate(input: { teamId: $teamId, title: $title, description: $description }) { success issue { identifier url } } }",
+      "params": {
+        "teamId": { "in": "variables", "type": "string", "required": true },
+        "title": { "in": "variables", "type": "string", "maxLength": 200, "required": true },
+        "description": { "in": "variables", "type": "string", "maxLength": 5000, "required": false }
+      }
+    }
+  ]
+}

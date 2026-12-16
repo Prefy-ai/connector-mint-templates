@@ -1,0 +1,43 @@
+{
+  "manifestVersion": "0.1-reference",
+  "id": "stripe-readonly-audit",
+  "name": "Stripe Read-Only Spend & Invoice Audit",
+  "description": "Strict read-only declarative connector for checking Stripe balance and recent invoices. Zero write, refund, or payout endpoints are declared.",
+  "security": {
+    "executionModel": "declarative_http_only",
+    "arbitraryCodeExecution": false,
+    "allowedHosts": ["api.stripe.com"],
+    "followRedirects": false,
+    "blockPrivateNetworks": true,
+    "timeoutMs": 10000
+  },
+  "auth": {
+    "type": "bearer",
+    "vaultRef": "vault://stripe/restricted_readonly_key",
+    "neverExposeToLlm": true
+  },
+  "baseUrl": "https://api.stripe.com",
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "Read current Stripe available and pending balance.",
+      "method": "GET",
+      "path": "/v1/balance",
+      "classification": "read",
+      "approvalRequired": false,
+      "params": {}
+    },
+    {
+      "name": "list_invoices",
+      "description": "List recent Stripe invoices for financial reporting.",
+      "method": "GET",
+      "path": "/v1/invoices",
+      "classification": "read",
+      "approvalRequired": false,
+      "params": {
+        "limit": { "in": "query", "type": "integer", "minimum": 1, "maximum": 50, "default": 10 },
+        "status": { "in": "query", "type": "string", "enum": ["draft", "open", "paid", "uncollectible", "void"] }
+      }
+    }
+  ]
+}

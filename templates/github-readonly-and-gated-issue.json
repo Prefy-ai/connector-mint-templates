@@ -1,0 +1,54 @@
+{
+  "manifestVersion": "0.1-reference",
+  "id": "github-readonly-and-gated-issue",
+  "name": "GitHub (Read-Only + Approval-Gated Issue Creation)",
+  "description": "Reference declarative MCP connector for inspecting GitHub repositories and pull requests, with explicit human approval before creating a new issue.",
+  "security": {
+    "executionModel": "declarative_http_only",
+    "arbitraryCodeExecution": false,
+    "allowedHosts": ["api.github.com"],
+    "followRedirects": false,
+    "blockPrivateNetworks": true,
+    "timeoutMs": 10000
+  },
+  "auth": {
+    "type": "bearer",
+    "vaultRef": "vault://github/fine_grained_token",
+    "neverExposeToLlm": true
+  },
+  "baseUrl": "https://api.github.com",
+  "defaultHeaders": {
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  },
+  "tools": [
+    {
+      "name": "list_repo_issues",
+      "description": "List open issues in a specific GitHub repository.",
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/issues",
+      "classification": "read",
+      "approvalRequired": false,
+      "params": {
+        "owner": { "in": "path", "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$", "required": true },
+        "repo": { "in": "path", "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*(?:\\.[A-Za-z0-9_-]+)*$", "required": true },
+        "state": { "in": "query", "type": "string", "enum": ["open", "closed", "all"], "default": "open" },
+        "per_page": { "in": "query", "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+      }
+    },
+    {
+      "name": "create_repo_issue",
+      "description": "Create a new GitHub issue after explicit human approval.",
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/issues",
+      "classification": "write",
+      "approvalRequired": true,
+      "params": {
+        "owner": { "in": "path", "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$", "required": true },
+        "repo": { "in": "path", "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*(?:\\.[A-Za-z0-9_-]+)*$", "required": true },
+        "title": { "in": "body", "type": "string", "maxLength": 200, "required": true },
+        "body": { "in": "body", "type": "string", "maxLength": 10000, "required": false }
+      }
+    }
+  ]
+}

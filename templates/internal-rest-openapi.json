@@ -1,0 +1,46 @@
+{
+  "manifestVersion": "0.1-reference",
+  "id": "internal-rest-openapi-template",
+  "name": "Internal Company REST API (Template)",
+  "description": "Starter declarative template for exposing an internal company REST or OpenAPI service to AI agents with strict host allowlisting, Zero-LLM Vault auth, and write approval gates.",
+  "security": {
+    "executionModel": "declarative_http_only",
+    "arbitraryCodeExecution": false,
+    "allowedHosts": ["api.your-company.example"],
+    "followRedirects": false,
+    "blockPrivateNetworks": true,
+    "timeoutMs": 8000
+  },
+  "auth": {
+    "type": "header",
+    "headerName": "X-API-Key",
+    "vaultRef": "vault://internal/company_api_key",
+    "neverExposeToLlm": true
+  },
+  "baseUrl": "https://api.your-company.example/v1",
+  "tools": [
+    {
+      "name": "get_order_status",
+      "description": "Look up the status of a customer order by ID.",
+      "method": "GET",
+      "path": "/orders/{orderId}",
+      "classification": "read",
+      "approvalRequired": false,
+      "params": {
+        "orderId": { "in": "path", "type": "string", "pattern": "^[A-Za-z0-9_-]{4,64}$", "required": true }
+      }
+    },
+    {
+      "name": "submit_order_note",
+      "description": "Attach an internal operational note to an order (requires explicit approval).",
+      "method": "POST",
+      "path": "/orders/{orderId}/notes",
+      "classification": "write",
+      "approvalRequired": true,
+      "params": {
+        "orderId": { "in": "path", "type": "string", "pattern": "^[A-Za-z0-9_-]{4,64}$", "required": true },
+        "note": { "in": "body", "type": "string", "maxLength": 1000, "required": true }
+      }
+    }
+  ]
+}
